@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0c1017">
+<title>Ahmed SAL Trading</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#terminal"><span class="logo" aria-hidden="true">◈</span><span>Ahmed <b>SAL</b><small>TRADING</small></span></a>
+  <nav id="nav" aria-label="Workspace">
+    <a href="#terminal" data-i="Terminal">Terminal</a><a href="#scanner" data-i="Scanner">Scanner</a><a href="#backtest" data-i="Backtest">Backtest</a><a href="#paper" data-i="Paper Trading">Paper Trading</a>
+  </nav>
+  <div class="actions"><button id="language" title="Language">العربية</button><button id="alerts" title="Notifications" aria-label="Notifications">♧</button><button id="settings" title="Settings" aria-label="Settings">⚙</button></div>
+</header>
+<main>
+<section class="page-head">
+  <div><div class="eyebrow"><span></span> AHMED SAL / WORKSPACE</div><h1 id="title">Trading terminal</h1></div>
+  <button id="openImport" class="gold-button"><span aria-hidden="true">⇧</span> <span data-i="Import OHLC">Import OHLC</span></button>
+</section>
+<div class="marketbar">
+  <div class="segmented" id="markets"><button data-market="global">Global Market</button><button data-market="otc">Quotex OTC</button></div>
+  <span class="divider"></span><label class="control"><span data-i="Asset">Asset</span><select id="asset"></select></label>
+  <label class="control"><span data-i="Interval">Interval</span><select id="interval"></select></label>
+  <div class="feed"><span id="dot"></span><span id="connection" role="status"></span><small id="updated"></small></div>
+</div>
+<section id="terminal" class="view">
+  <div class="workspace">
+    <article class="card chart-card" id="chartCard">
+      <div class="card-head chart-head"><div><div class="chart-title"><span class="asset-icon" aria-hidden="true">◈</span><strong id="chartAsset">BTC/USD</strong><span id="source" class="tag">KRAKEN</span></div><div id="quote" class="quote">—</div></div><div class="actions"><button id="overlays" title="EMA 50 / SMA 20">ƒx</button><button id="fit" title="Fit chart" aria-label="Fit chart">⊡</button><button id="fullscreen" title="Fullscreen" aria-label="Fullscreen">⛶</button></div></div>
+      <div class="chart-body"><div id="ohlc" class="ohlc"></div><canvas id="chart" aria-label="Candlestick chart"></canvas><div id="empty" class="chart-empty"></div></div>
+      <footer class="chart-foot"><span id="chartCount"></span><span id="countdown"></span><span id="chartZone">UTC</span></footer>
+    </article>
+    <aside>
+      <article class="card signal"><div class="card-head"><h2 data-i="Latest signal">Latest signal</h2><span class="tag">MG1</span></div><div class="signal-body"><div class="signal-icon" aria-hidden="true">∿</div><strong id="latest">—</strong><small id="signalNote"></small></div><dl id="signalDetails"></dl></article>
+      <article class="card stats-card"><div class="card-head"><h2 data-i="Performance">Performance</h2><span class="cyan">◷</span></div><div class="stats-filters"><select id="statsPeriod" aria-label="Performance period"><option value="all">All loaded data</option><option value="1">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="custom">Custom</option></select><div id="statsDates" hidden><label><span data-i="From">From</span><input id="statsFrom" type="date"></label><label><span data-i="To">To</span><input id="statsTo" type="date"></label></div></div><div class="stats-body" id="stats"></div></article>
+    </aside>
+  </div>
+  <article class="card lower">
+    <div class="card-head history-head"><h2 data-i="Signal history">Signal history</h2><div class="actions"><input type="search" id="logSearch" placeholder="Search"><select id="logDirection" aria-label="Signal direction"><option value="">All directions</option><option>BUY</option><option>SELL</option></select><select id="logOrder" aria-label="Order"><option value="new">Newest</option><option value="old">Oldest</option></select><button id="exportLog">CSV ↓</button></div></div>
+    <div id="log" class="table-wrap"></div>
+  </article>
+</section>
+<section id="scanner" class="view" hidden>
+  <article class="card"><div class="card-head history-head"><h2 data-i="Market scanner">Market scanner</h2><div class="actions"><input id="scanSearch" type="search" placeholder="Search assets"><select id="scanDirection" aria-label="Signal direction"><option value="">All directions</option><option>BUY</option><option>SELL</option></select><button id="scanRefresh" data-i="Refresh">Refresh</button></div></div><div id="scan" class="table-wrap"></div></article>
+</section>
+<section id="backtest" class="view" hidden>
+  <article class="card"><div class="card-head"><h2 data-i="Historical test">Historical test</h2></div><div class="section-body">
+    <div class="form-row"><label><span data-i="Period">Period</span><select id="period"><option value="all">All loaded data</option><option value="1">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="custom">Custom</option></select></label><label><span data-i="From">From</span><input id="from" type="date"></label><label><span data-i="To">To</span><input id="to" type="date"></label><button id="runTest" data-i="Run test">Run test</button><button id="exportTest">CSV ↓</button></div>
+    <p id="testNote" role="status"></p><div id="testStats" class="metrics"></div>
+    <div class="form-row replay"><button id="replayStart" data-i="Start replay">Start replay</button><button id="replayNext" data-i="Next candle">Next candle</button><button id="replayPlay" data-i="Play / pause">Play / pause</button><button id="replayStop" data-i="Stop replay">Stop replay</button><span id="replayStatus"></span></div>
+    <canvas id="replayChart" aria-label="Historical candlestick chart"></canvas>
+    <div id="testLog" class="table-wrap"></div>
+  </div></article>
+</section>
+<section id="paper" class="view" hidden>
+  <article class="card"><div class="card-head"><h2 data-i="Paper trading">Paper trading</h2><span class="tag" data-i="SIMULATION">SIMULATION</span></div><div class="section-body">
+    <div class="form-row"><label><span data-i="Starting balance">Starting balance</span><input id="balance" type="number" min="0" max="1000000000" step="0.01"></label><label><span data-i="Base stake">Base stake</span><input id="stake" type="number" min="0.01" max="1000000" step="0.01"></label><label><span data-i="Simulated payout %">Simulated payout %</span><input id="payout" type="number" min="0" max="100" step="0.01"></label><button id="resetPaper" type="button" data-i="Reset account">Reset account</button></div>
+    <p data-i="paperRisk"></p><div id="paperStats" class="metrics"></div><canvas id="equity" aria-label="Paper balance curve"></canvas><div id="paperLog" class="table-wrap"></div>
+  </div></article>
+</section>
+</main>
+<dialog id="importDialog"><form id="importForm"><div class="dialog-head"><h2 data-i="Import OHLC">Import OHLC</h2><button type="button" data-close="importDialog" aria-label="Close">×</button></div><label><span data-i="Market">Market</span><select id="importMarket"><option value="otc">Quotex OTC</option><option value="archive">Global Market · CSV</option></select></label><label><span data-i="Asset">Asset</span><input id="importAsset" placeholder="EUR/USD OTC" required maxlength="40"></label><label><span data-i="Interval">Interval</span><select id="importInterval"></select></label><label><span>CSV · time,open,high,low,close</span><input id="importFile" type="file" accept=".csv,text/csv" required></label><label class="check"><input id="authorized" type="checkbox" required><span data-i="authorized">I have permission to use this data.</span></label><p id="importError" role="alert"></p><button class="gold-button" data-i="Import OHLC">Import OHLC</button></form></dialog>
+<dialog id="settingsDialog"><form id="settingsForm"><div class="dialog-head"><h2 data-i="Settings">Settings</h2><button type="button" data-close="settingsDialog" aria-label="Close">×</button></div><label><span data-i="Theme">Theme</span><select id="theme"><option value="dark">Dark</option><option value="light">Light</option></select></label><label><span data-i="Time zone">Time zone</span><select id="zone"><option>UTC</option><option>Africa/Cairo</option><option>Asia/Riyadh</option><option>Europe/London</option><option>America/New_York</option></select></label><label><span data-i="Volume">Volume</span><input id="volume" type="range" min="0" max="1" step="0.05"></label><label class="check"><input id="marks" type="checkbox"><span data-i="Show markers">Show markers</span></label><label class="check"><input id="remember" type="checkbox"><span data-i="Use current market as default">Use current market as default</span></label><button class="gold-button" data-i="Save settings">Save settings</button></form></dialog>
+<div id="toast" role="status" hidden></div>
+<script type="module" src="./src/app.js"></script>
+</body>
+</html>
