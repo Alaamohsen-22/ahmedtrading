@@ -1,5 +1,5 @@
 import { parseCsv, evaluate, statistics, paper } from './engine.js';
-import { assets, intervals, liveIntervals, history, connect, datasetKey } from './market.js';
+import { assetGroups, assets, intervals, liveIntervals, history, connect, datasetKey } from './market.js';
 import { CandleChart, equity } from './chart.js';
 
 const $ = id => document.getElementById(id);
@@ -21,6 +21,7 @@ const ar = {
   Terminal:'المنصة', Scanner:'المراقبة', Backtest:'الاختبار التاريخي', 'Paper Trading':'التداول التجريبي',
   'Trading terminal':'منصة التداول', 'Import OHLC':'استيراد الشموع', Asset:'الأصل', Interval:'الفاصل', Market:'السوق',
   'Global Market':'السوق العالمي', 'Quotex OTC':'كوتكس OTC', 'Latest signal':'آخر إشارة', Performance:'الأداء',
+  Forex:'الفوركس', Crypto:'العملات الرقمية', 'Historical CSV':'ملفات CSV التاريخية',
   'Signal history':'سجل الإشارات', 'Market scanner':'مراقب الأسواق', Refresh:'تحديث', 'Historical test':'الاختبار التاريخي',
   'Paper trading':'التداول التجريبي', SIMULATION:'محاكاة', Period:'الفترة', From:'من', To:'إلى', 'Run test':'تشغيل الاختبار',
   'Start replay':'بدء الإعادة', 'Next candle':'الشمعة التالية', 'Play / pause':'تشغيل / إيقاف مؤقت', 'Stop replay':'إنهاء الإعادة',
@@ -98,11 +99,27 @@ function controls() {
   if (!keys.includes(JSON.stringify([market, asset]))) {
     [market, asset] = keys.length ? JSON.parse(keys[0]) : [marketType(market), ''];
   }
-  options('asset', keys.length ? keys : [''], value => {
-    if (!value) return t('No supported assets');
-    const [m,a] = JSON.parse(value);
-    return a + (m === 'archive' ? ' · CSV' : '');
-  }, keys.length ? JSON.stringify([market, asset]) : '');
+  const select = $('asset');
+  select.replaceChildren();
+  if (marketType(market) === 'global') {
+    for (const [label, pairs] of Object.entries(assetGroups)) {
+      const group = document.createElement('optgroup');
+      group.label = t(label);
+      for (const pair of Object.keys(pairs)) group.append(new Option(pair, JSON.stringify(['global', pair])));
+      select.append(group);
+    }
+    const archiveGroup = document.createElement('optgroup');
+    archiveGroup.label = t('Historical CSV');
+    for (const value of keys) {
+      const [source, pair] = JSON.parse(value);
+      if (source === 'archive') archiveGroup.append(new Option(pair + ' · CSV', value));
+    }
+    if (archiveGroup.children.length) select.append(archiveGroup);
+  } else {
+    for (const value of keys) select.append(new Option(JSON.parse(value)[1], value));
+  }
+  if (!keys.length) select.append(new Option(t('No supported assets'), ''));
+  select.value = keys.length ? JSON.stringify([market, asset]) : '';
   const available = market === 'global' ? liveIntervals : archiveKeys().filter(([m,a]) => m === market && a === asset).map(([, ,i]) => i).sort((a,b) => a-b);
   if (available.length && !available.includes(interval)) interval = available.includes(60) ? 60 : available[0];
   options('interval', available.length ? available : [''], value => intervals[value] ?? placeholder, available.length ? interval : '');
@@ -241,7 +258,10 @@ function load() {
   refreshChart();
   chart.fit();
   if (!$('backtest').hidden) renderTest();
-  if (!$('scanner').hidden) renderScanner();
+  if (!$('scanner').hidden) {
+    renderScanner();
+    refreshScanner();
+  }
   if (market !== 'global') return;
   const controller = new AbortController();
   let inFlight = false, periodic, stopSocket, socketLive = false;
@@ -258,6 +278,7 @@ function load() {
       status = socketLive ? 'live' : 'reconnecting';
       displayStatus();
       refreshChart();
+      if (!$('scanner').hidden) renderScanner();
     } catch {
       if (version !== epoch) return;
       status = socketLive ? 'live' : navigator.onLine ? 'unavailable' : 'offline';
@@ -304,15 +325,20 @@ async function refreshScanner() {
   try {
     if (!liveIntervals.includes(selected)) return;
     for (const name of Object.keys(assets)) {
+      if ($('scanner').hidden || marketType(market) !== 'global' || interval !== selected) break;
       const id = datasetKey('global',name,selected);
       if (Date.now() / 1000 - (cache.get(id)?.at ?? 0) < 30) continue;
       try {
         cache.set(id, { ...(await history(name,selected,AbortSignal.timeout(6000))), at:Date.now()/1000 });
       } catch {}
+      if (!$('scanner').hidden) renderScanner();
       await new Promise(resolve => setTimeout(resolve,1100));
     }
-    renderScanner();
-  } finally { scanBusy=false; $('scanRefresh').disabled=false; }
+  } finally {
+    scanBusy = false;
+    $('scanRefresh').disabled = false;
+    if (!$('scanner').hidden && interval !== selected) refreshScanner();
+  }
 }
 function dateBounds(period = 'period', from = 'from', to = 'to') {
   const mode = $(period).value;

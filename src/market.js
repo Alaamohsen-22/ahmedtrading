@@ -1,5 +1,22 @@
 import { normalize } from './engine.js';
-export const assets = { 'BTC/USD': 'XBTUSD', 'ETH/USD': 'ETHUSD', 'SOL/USD': 'SOLUSD', 'XRP/USD': 'XRPUSD' };
+export const assetGroups = {
+  Forex: {
+    'EUR/USD': 'EURUSD',
+    'GBP/USD': 'GBPUSD',
+    'USD/JPY': 'USDJPY',
+    'AUD/USD': 'AUDUSD',
+    'USD/CAD': 'USDCAD',
+    'USD/CHF': 'USDCHF',
+    'EUR/GBP': 'EURGBP',
+    'EUR/JPY': 'EURJPY',
+    'EUR/AUD': 'EURAUD',
+    'EUR/CAD': 'EURCAD',
+    'EUR/CHF': 'EURCHF',
+    'AUD/JPY': 'AUDJPY',
+  },
+  Crypto: { 'BTC/USD': 'XBTUSD', 'ETH/USD': 'ETHUSD', 'SOL/USD': 'SOLUSD', 'XRP/USD': 'XRPUSD' },
+};
+export const assets = { ...assetGroups.Forex, ...assetGroups.Crypto };
 export const intervals = { 5:'5s', 15:'15s', 30:'30s', 60:'1m', 180:'3m', 300:'5m', 900:'15m', 1800:'30m', 3600:'1h', 14400:'4h', 86400:'1D' };
 export const liveIntervals = [60, 300, 900, 1800, 3600, 14400, 86400];
 export const datasetKey = (market, asset, interval) => JSON.stringify([market, asset, Number(interval)]);

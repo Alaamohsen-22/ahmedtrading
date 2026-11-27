@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { history, connect, datasetKey } from '../src/market.js';
+import { assetGroups, history, connect, datasetKey } from '../src/market.js';
 
 test('Kraken REST isolates the running candle and rejects unsupported timeframes', async t => {
   const fetch = t.mock.method(globalThis,'fetch',async url => {
@@ -31,10 +31,10 @@ test('WebSocket subscribes, forwards OHLC, and suppresses reconnect after stop',
   globalThis.WebSocket = Socket;
   t.after(() => { globalThis.WebSocket = original; });
   const states=[], closed=[], updates=[];
-  const stop=connect('ETH/USD',300,{state:value=>states.push(value),snapshot:()=>closed.push(true),update:bar=>updates.push(bar)});
+  const stop=connect('EUR/JPY',300,{state:value=>states.push(value),snapshot:()=>closed.push(true),update:bar=>updates.push(bar)});
   t.after(stop);
   socket.onopen();
-  assert.deepEqual(socket.request.params,{channel:'ohlc',symbol:['ETH/USD'],interval:5,snapshot:true});
+  assert.deepEqual(socket.request.params,{channel:'ohlc',symbol:['EUR/JPY'],interval:5,snapshot:true});
   socket.onmessage({data:JSON.stringify({method:'subscribe',success:true})});
   socket.onmessage({data:JSON.stringify({channel:'ohlc',data:[{interval_begin:'2023-11-14T22:15:00Z',open:4,high:7,low:3,close:5}]})});
   stop();
@@ -42,4 +42,24 @@ test('WebSocket subscribes, forwards OHLC, and suppresses reconnect after stop',
   assert.equal(closed.length,1);
   assert.equal(updates[0].time,1700000100);
   assert.equal(updates[0].close,5);
+});
+
+test('Forex pairs request Kraken OHLC under their own identifiers', async t => {
+  const fetch = t.mock.method(globalThis, 'fetch', async url => {
+    const pair = url.searchParams.get('pair');
+    return { ok: true, json: async () => ({ error: [], result: {
+      [pair]: [[1700000040, '1.06', '1.08', '1.05', '1.07'], [1700000100, '1.07', '1.09', '1.06', '1.08']],
+      last: 1700000100,
+    } }) };
+  });
+  const pairs = Object.keys(assetGroups.Forex);
+  assert.equal(pairs.length, 12);
+  for (const pair of pairs) {
+    const { candles, current } = await history(pair, 60);
+    const url = fetch.mock.calls.at(-1).arguments[0];
+    assert.equal(url.searchParams.get('pair'), pair.replace('/', ''));
+    assert.equal(candles[0].close, 1.07);
+    assert.equal(current.close, 1.08);
+  }
+  await assert.rejects(history('EUR/USD OTC', 60));
 });
