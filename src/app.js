@@ -32,7 +32,7 @@ const ar = {
   loading:'جارٍ الاتصال', live:'اتصال مباشر', reconnecting:'إعادة الاتصال', unavailable:'تعذّر جلب البيانات', offline:'غير متصل',
   archive:'ملف تاريخي', 'No candles loaded':'لا توجد شموع محمّلة',
   'Quotex OTC chart':'شارت كيوتكس OTC', 'Open official Quotex':'فتح منصة كيوتكس الرسمية',
-  otcNote:'شاهد الشارت في حساب Quotex التجريبي، أو استورد شموع OTC مصرّحًا بها لتحليلها هنا.',
+  otcNote:'افتح صفحة التداول في كيوتكس وسجّل الدخول هناك عند الحاجة. لتحليل الشموع هنا، استورد ملف OTC مصرّحًا به.',
   globalNote:'بانتظار بيانات Kraken. يمكنك استيراد ملف تاريخي مصرح به.',
   'No signals':'لا توجد إشارات', Direction:'الاتجاه', Time:'الوقت', 'First attempt':'المحاولة الأولى', Result:'النتيجة',
   'Overall win rate':'نسبة النجاح الإجمالية', 'Total signals':'إجمالي الإشارات', 'Direct wins':'الفوز المباشر', 'MG1 wins':'الفوز بالمضاعفة',
@@ -52,7 +52,7 @@ const ar = {
   'No simulated trades':'لا توجد عمليات تجريبية', 'Browser fullscreen unavailable':'وضع ملء الشاشة غير متاح',
 };
 const t = key => prefs.language === 'ar' ? ar[key] ?? key : ({
-  otcNote:'View the chart in the Quotex demo account, or import authorized OTC candles to analyze them here.',
+  otcNote:'Open the Quotex trading page and sign in there if needed. To analyze OTC candles here, import an authorized file.',
   globalNote:'Waiting for Kraken data. You can import an authorized historical CSV.',
   authorized:'I have permission to use this data.',
   unavailable:'Data unavailable', offline:'Offline', loading:'Connecting', live:'Live connection',
@@ -181,7 +181,7 @@ function refreshChart() {
   notice.append(element('strong',t(isOtc ? 'Quotex OTC chart' : 'No candles loaded')), element('span',t(isOtc ? 'otcNote' : 'globalNote')));
   if (isOtc && !visible.length) {
     const official = element('a', t('Open official Quotex'), 'gold-button');
-    official.href = prefs.language === 'ar' ? 'https://quotex.com/ar' : 'https://quotex.com/en';
+    official.href = 'https://quotex.com/ar/trade';
     official.target = '_blank';
     official.rel = 'noopener noreferrer';
     const importButton = element('button', t('Import OHLC'));
