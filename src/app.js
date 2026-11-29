@@ -486,10 +486,10 @@ $('openImport').onclick=()=>{
 };
 $('importForm').onsubmit=async event=>{
   event.preventDefault();
-  const m=$('importMarket').value,a=$('importAsset').value.trim().toUpperCase(),i=Number($('importInterval').value), file=$('importFile').files[0];
+  const m=$('importMarket').value,a=$('importAsset').value.trim().toUpperCase(),i=Number($('importInterval').value), file=$('importFile').files[0], pasted=$('importPaste').value.trim();
   try {
-    if (!/^[A-Z0-9][A-Z0-9 ./_+-]{0,39}$/.test(a) || !file || file.size>8e6) throw new Error('Invalid asset name or CSV size');
-    const candidate = {...archives,[datasetKey(m,a,i)]:parseCsv(await file.text(),i)};
+    if (!/^[A-Z0-9][A-Z0-9 ./_+-]{0,39}$/.test(a) || (!file && !pasted) || (file && file.size>8e6) || pasted.length>8e6) throw new Error('Enter a valid asset and provide CSV file or pasted OHLC rows (max 8 MB)');
+    const candidate = {...archives,[datasetKey(m,a,i)]:parseCsv(pasted || await file.text(),i)};
     save('archives',candidate); Object.assign(archives,candidate);
     market=m;asset=a;interval=i; $('importForm').reset(); $('importDialog').close(); load();
     message(t('Historical data imported'));
