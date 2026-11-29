@@ -40,6 +40,17 @@
   </div>
   <p id="qxHint" role="status" style="font-size:12px;color:#a7c6df"></p>
 </section>
+<section id="otcLivePanel" style="margin:0 0 14px;padding:14px;border:1px solid #48677a;border-radius:10px;background:#101b29" dir="rtl" hidden>
+  <strong>شموع Quotex OTC مع مؤشر Ahmed SAL</strong>
+  <p style="font-size:13px;line-height:1.7;margin:8px 0">اربط خدمة OTCharts عبر خادم Worker خاص بك. يتم رسم الشموع والمؤشر في الرسم أسفل الصفحة؛ هذا ليس شارت كوتكس الرسمي. يتطلب مفتاح API صالحًا لدى مزود البيانات الخارجي.</p>
+  <div style="display:flex;flex-wrap:wrap;gap:9px;align-items:center">
+    <label style="flex:1;min-width:220px"><span>رابط خدمة الشموع (Worker URL)</span><input id="otcProxy" type="url" placeholder="https://your-worker.workers.dev" style="display:block;width:100%;margin-top:4px" autocomplete="off"></label>
+    <button type="button" id="otcConnect">اتصال بالشموع</button>
+    <button type="button" id="otcDisconnect">فصل الاتصال</button>
+  </div>
+  <p id="otcFeedHint" role="status" style="font-size:12px;color:#e4bc75;margin-top:9px">بدون ربط خدمة البيانات لا يمكن عرض شموع كوتكس تلقائيًا.</p>
+  <a href="https://github.com/Alaamohsen-22/ahmedtrading/blob/main/docs/QUOTEX_SETUP_AR.md" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;font-size:12px">طريقة إعداد الخدمة الآمنة</a>
+</section>
 <section id="terminal" class="view">
   <div class="workspace">
     <article class="card chart-card" id="chartCard">
