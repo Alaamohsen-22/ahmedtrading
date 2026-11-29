@@ -26,23 +26,16 @@
   <label class="control"><span data-i="Interval">Interval</span><select id="interval"></select></label>
   <div class="feed"><span id="dot"></span><span id="connection" role="status"></span><small id="updated"></small></div>
 </div>
-<section id="quotexNative" style="margin:14px 0 22px;padding:16px;border:1px solid #3c5166;border-radius:14px;background:#101b29;color:#e9f1f8" dir="rtl">
-  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between">
-    <strong style="font-size:17px">شارتات منصة كوتكس الأصلية — Quotex</strong>
-    <div style="display:flex;gap:9px;flex-wrap:wrap">
-      <button type="button" id="qxToggle" aria-expanded="false" aria-controls="qxViewer" style="border:1px solid #55bba7;border-radius:8px;padding:10px 15px;background:#185d51;color:#fff;cursor:pointer">محاولة فتح كوتكس داخل الموقع</button>
-      <a href="https://qxbroker.com/ar" target="_blank" rel="noopener noreferrer" style="border:1px solid #66829c;border-radius:8px;padding:10px 15px;color:#eef5ff;text-decoration:none">فتح كوتكس في تبويب جديد ↗</a>
-    </div>
+<section id="quotexNative" style="margin:12px 0;padding:13px 16px;border:1px solid #3c5166;border-radius:12px;background:#101b29;color:#e9f1f8" dir="rtl">
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+    <strong>Ahmed SAL · شموع Quotex OTC</strong>
+    <a href="https://qxbroker.com/ar" target="_blank" rel="noopener noreferrer" style="border:1px solid #66829c;border-radius:8px;padding:10px;color:#eef5ff;text-decoration:none">فتح كوتكس الرسمية للتداول ↗</a>
   </div>
-  <p style="font-size:13px;line-height:1.8;opacity:.86;margin:12px 0">قد تمنع كوتكس عرض منصتها داخل إطار خارجي. لوحة Ahmed SAL الحالية تحسب إشاراتها على الشموع المتاحة فيها فقط، ولا تستطيع قراءة الشموع الموجودة داخل إطار كوتكس أو رسم المؤشر فوقه تلقائيًا. لربط شموع OTC الفعلية يلزم مصدر بيانات مصرح به؛ يمكن استيراد بيانات OHLC المصرّح بها من زر Import OHLC.</p>
-  <div id="qxViewer" hidden style="border:1px solid #40566d;border-radius:10px;overflow:hidden;min-height:580px">
-    <iframe id="qxIframe" title="منصة Quotex الخارجية" referrerpolicy="strict-origin-when-cross-origin" style="width:100%;height:580px;border:0;background:#0c1420" loading="lazy"></iframe>
-  </div>
-  <p id="qxHint" role="status" style="font-size:12px;color:#a7c6df"></p>
+  <p style="font-size:13px;line-height:1.7;margin-top:8px">أزلنا نافذة كوتكس البيضاء لأنها ترفض العرض داخل موقع آخر. لعرض شموع OTC هنا، اضغط «كوتكس خارج البورصة» ثم اربط خدمة بيانات OTCharts من لوحة الاتصال. لا تُستبدل شموع OTC بشموع بيتكوين أو TradingView.</p>
 </section>
 <section id="otcLivePanel" style="margin:0 0 14px;padding:14px;border:1px solid #48677a;border-radius:10px;background:#101b29" dir="rtl" hidden>
   <strong>شموع Quotex OTC مع مؤشر Ahmed SAL</strong>
-  <p style="font-size:13px;line-height:1.7;margin:8px 0">اربط خدمة OTCharts عبر خادم Worker خاص بك. يتم رسم الشموع والمؤشر في الرسم أسفل الصفحة؛ هذا ليس شارت كوتكس الرسمي. يتطلب مفتاح API صالحًا لدى مزود البيانات الخارجي.</p>
+  <p style="font-size:13px;line-height:1.7;margin:8px 0">يتطلب ظهور شموع OTC الفعلية توصيل خدمة OTCharts عبر Worker مُعدّ بمفتاح API. لن تُعرض شموع تجريبية بدلًا منها. يتم رسم الشموع والمؤشر في الرسم أسفل الصفحة؛ هذا ليس شارت كوتكس الرسمي. يتطلب مفتاح API صالحًا لدى مزود البيانات الخارجي.</p>
   <div style="display:flex;flex-wrap:wrap;gap:9px;align-items:center">
     <label style="flex:1;min-width:220px"><span>رابط خدمة الشموع (Worker URL)</span><input id="otcProxy" type="url" placeholder="https://your-worker.workers.dev" style="display:block;width:100%;margin-top:4px" autocomplete="off"></label>
     <button type="button" id="otcConnect">اتصال بالشموع</button>
@@ -92,18 +85,7 @@
 <p style="font-size:12px;line-height:1.6">تُرسم الشموع ويُحسب مؤشر Ahmed SAL تلقائيًا على البيانات المستوردة. لا تعني عملية الاستيراد وجود اتصال مباشر بشموع Quotex OTC. يلزم إدخال شموع مغلقة فقط وبالفاصل المحدد.</p><label class="check"><input id="authorized" type="checkbox" required><span data-i="authorized">I have permission to use this data.</span></label><p id="importError" role="alert"></p><button class="gold-button" data-i="Import OHLC">Import OHLC</button></form></dialog>
 <dialog id="settingsDialog"><form id="settingsForm"><div class="dialog-head"><h2 data-i="Settings">Settings</h2><button type="button" data-close="settingsDialog" aria-label="Close">×</button></div><label><span data-i="Theme">Theme</span><select id="theme"><option value="dark">Dark</option><option value="light">Light</option></select></label><label><span data-i="Time zone">Time zone</span><select id="zone"><option>UTC</option><option>Africa/Cairo</option><option>Asia/Riyadh</option><option>Europe/London</option><option>America/New_York</option></select></label><label><span data-i="Volume">Volume</span><input id="volume" type="range" min="0" max="1" step="0.05"></label><label class="check"><input id="marks" type="checkbox"><span data-i="Show markers">Show markers</span></label><label class="check"><input id="remember" type="checkbox"><span data-i="Use current market as default">Use current market as default</span></label><button class="gold-button" data-i="Save settings">Save settings</button></form></dialog>
 <div id="toast" role="status" hidden></div>
-<script>
-(function(){
-  const b=document.getElementById('qxToggle'),v=document.getElementById('qxViewer'),f=document.getElementById('qxIframe'),h=document.getElementById('qxHint');
-  if(!b||!v||!f)return;
-  b.addEventListener('click',()=>{
-    if(!v.hidden){v.hidden=true;b.setAttribute('aria-expanded','false');b.textContent='محاولة فتح كوتكس داخل الموقع';return;}
-    if(!f.getAttribute('src'))f.setAttribute('src','https://qxbroker.com/ar');
-    v.hidden=false;b.setAttribute('aria-expanded','true');b.textContent='إخفاء نافذة كوتكس';
-    h.textContent='إذا لم تظهر كوتكس، فهذا غالبًا بسبب سياسة منع التضمين. استخدم رابط الفتح المباشر أعلاه.';
-  });
-})();
-</script>
+
 <script type="module" src="./src/app.js"></script>
 </body>
 </html>
