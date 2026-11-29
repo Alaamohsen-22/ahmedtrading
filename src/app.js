@@ -282,7 +282,7 @@ function startOtcFeed(version) {
       const result=await response.json();
       if(!Array.isArray(result.candles)||!result.candles.length)throw new Error('لا تتوفر شموع لهذا الزوج');
       const normalized=result.candles.map(bar=>({time:Number(bar.time),open:Number(bar.open),high:Number(bar.high),low:Number(bar.low),close:Number(bar.close)}))
-        .filter(bar=>Number.isSafeInteger(bar.time)&&bar.time>0&&[bar.open,bar.high,bar.low,bar.close].every(Number.isFinite)&&bar.high>=Math.max(bar.open,bar.close,bar.low)&&bar.low<=Math.min(bar.open,bar.close)))
+        .filter(bar=>Number.isSafeInteger(bar.time)&&bar.time>0&&[bar.open,bar.high,bar.low,bar.close].every(Number.isFinite)&&bar.high>=Math.max(bar.open,bar.close,bar.low)&&bar.low<=Math.min(bar.open,bar.close))
         .sort((x,y)=>x.time-y.time).filter((bar,i,all)=>i===0||bar.time!==all[i-1].time);
       if(version!==epoch||controller.signal.aborted)return;
       const now=Math.floor(Date.now()/1000);
