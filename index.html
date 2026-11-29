@@ -26,6 +26,20 @@
   <label class="control"><span data-i="Interval">Interval</span><select id="interval"></select></label>
   <div class="feed"><span id="dot"></span><span id="connection" role="status"></span><small id="updated"></small></div>
 </div>
+<section id="quotexNative" style="margin:14px 0 22px;padding:16px;border:1px solid #3c5166;border-radius:14px;background:#101b29;color:#e9f1f8" dir="rtl">
+  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between">
+    <strong style="font-size:17px">شارتات منصة كوتكس الأصلية — Quotex</strong>
+    <div style="display:flex;gap:9px;flex-wrap:wrap">
+      <button type="button" id="qxToggle" aria-expanded="false" aria-controls="qxViewer" style="border:1px solid #55bba7;border-radius:8px;padding:10px 15px;background:#185d51;color:#fff;cursor:pointer">محاولة فتح كوتكس داخل الموقع</button>
+      <a href="https://qxbroker.com/ar" target="_blank" rel="noopener noreferrer" style="border:1px solid #66829c;border-radius:8px;padding:10px 15px;color:#eef5ff;text-decoration:none">فتح كوتكس في تبويب جديد ↗</a>
+    </div>
+  </div>
+  <p style="font-size:13px;line-height:1.8;opacity:.86;margin:12px 0">قد تمنع كوتكس عرض منصتها داخل إطار خارجي. لوحة Ahmed SAL الحالية تحسب إشاراتها على الشموع المتاحة فيها فقط، ولا تستطيع قراءة الشموع الموجودة داخل إطار كوتكس أو رسم المؤشر فوقه تلقائيًا. لربط شموع OTC الفعلية يلزم مصدر بيانات مصرح به؛ يمكن استيراد بيانات OHLC المصرّح بها من زر Import OHLC.</p>
+  <div id="qxViewer" hidden style="border:1px solid #40566d;border-radius:10px;overflow:hidden;min-height:580px">
+    <iframe id="qxIframe" title="منصة Quotex الخارجية" referrerpolicy="strict-origin-when-cross-origin" style="width:100%;height:580px;border:0;background:#0c1420" loading="lazy"></iframe>
+  </div>
+  <p id="qxHint" role="status" style="font-size:12px;color:#a7c6df"></p>
+</section>
 <section id="terminal" class="view">
   <div class="workspace">
     <article class="card chart-card" id="chartCard">
@@ -65,6 +79,18 @@
 <dialog id="importDialog"><form id="importForm"><div class="dialog-head"><h2 data-i="Import OHLC">Import OHLC</h2><button type="button" data-close="importDialog" aria-label="Close">×</button></div><label><span data-i="Market">Market</span><select id="importMarket"><option value="otc">Quotex OTC</option><option value="archive">Global Market · CSV</option></select></label><label><span data-i="Asset">Asset</span><input id="importAsset" placeholder="EUR/USD OTC" required maxlength="40"></label><label><span data-i="Interval">Interval</span><select id="importInterval"></select></label><label><span>CSV · time,open,high,low,close</span><input id="importFile" type="file" accept=".csv,text/csv" required></label><label class="check"><input id="authorized" type="checkbox" required><span data-i="authorized">I have permission to use this data.</span></label><p id="importError" role="alert"></p><button class="gold-button" data-i="Import OHLC">Import OHLC</button></form></dialog>
 <dialog id="settingsDialog"><form id="settingsForm"><div class="dialog-head"><h2 data-i="Settings">Settings</h2><button type="button" data-close="settingsDialog" aria-label="Close">×</button></div><label><span data-i="Theme">Theme</span><select id="theme"><option value="dark">Dark</option><option value="light">Light</option></select></label><label><span data-i="Time zone">Time zone</span><select id="zone"><option>UTC</option><option>Africa/Cairo</option><option>Asia/Riyadh</option><option>Europe/London</option><option>America/New_York</option></select></label><label><span data-i="Volume">Volume</span><input id="volume" type="range" min="0" max="1" step="0.05"></label><label class="check"><input id="marks" type="checkbox"><span data-i="Show markers">Show markers</span></label><label class="check"><input id="remember" type="checkbox"><span data-i="Use current market as default">Use current market as default</span></label><button class="gold-button" data-i="Save settings">Save settings</button></form></dialog>
 <div id="toast" role="status" hidden></div>
+<script>
+(function(){
+  const b=document.getElementById('qxToggle'),v=document.getElementById('qxViewer'),f=document.getElementById('qxIframe'),h=document.getElementById('qxHint');
+  if(!b||!v||!f)return;
+  b.addEventListener('click',()=>{
+    if(!v.hidden){v.hidden=true;b.setAttribute('aria-expanded','false');b.textContent='محاولة فتح كوتكس داخل الموقع';return;}
+    if(!f.getAttribute('src'))f.setAttribute('src','https://qxbroker.com/ar');
+    v.hidden=false;b.setAttribute('aria-expanded','true');b.textContent='إخفاء نافذة كوتكس';
+    h.textContent='إذا لم تظهر كوتكس، فهذا غالبًا بسبب سياسة منع التضمين. استخدم رابط الفتح المباشر أعلاه.';
+  });
+})();
+</script>
 <script type="module" src="./src/app.js"></script>
 </body>
 </html>
