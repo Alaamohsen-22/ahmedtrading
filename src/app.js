@@ -11,6 +11,10 @@ const save = (key, value) => localStorage.setItem('sal.' + key, JSON.stringify(v
 const defaults = { language:'en', theme:'dark', zone:'UTC', volume:.4, marks:true, alerts:false, market:'global', asset:'BTC/USD', interval:60, balance:1000, stake:1, payout:80 };
 const prefs = { ...defaults, ...read('settings', {}) };
 const archives = read('archives', {});
+const otcSymbols = ['EURUSD_otc','GBPUSD_otc','USDJPY_otc','BTCUSD_otc','AUDUSD_otc'];
+const otcIntervals=[60,120,180,300,600,900,1800,3600,14400,86400];
+let otcProxy = read('otcProxy',''), otcEnabled = false;
+
 const cache = new Map();
 let market = prefs.market, asset = prefs.asset, interval = prefs.interval;
 let bars = [], forming, status = '', updated, stopFeed, epoch = 0, toastTimer, audio, overlays = false;
@@ -89,7 +93,7 @@ function message(value) {
   toastTimer = setTimeout(() => { $('toast').hidden = true; }, 4200);
 }
 function assetOptions() {
-  const native = marketType(market) === 'global' ? Object.keys(assets).map(name => JSON.stringify(['global', name])) : [];
+  const native = marketType(market) === 'global' ? Object.keys(assets).map(name => JSON.stringify(['global', name])) : otcSymbols.map(name=>JSON.stringify(['otc',name]));
   return [...new Set([...native, ...archiveKeys().filter(([m]) => marketType(m) === marketType(market)).map(([m, a]) => JSON.stringify([m,a]))])];
 }
 function controls() {
@@ -122,7 +126,7 @@ function controls() {
   }
   if (!keys.length) select.append(new Option(t('No supported assets'), ''));
   select.value = keys.length ? JSON.stringify([market, asset]) : '';
-  const available = market === 'global' ? liveIntervals : archiveKeys().filter(([m,a]) => m === market && a === asset).map(([, ,i]) => i).sort((a,b) => a-b);
+  const available = market === 'global' ? liveIntervals : market === 'otc' && otcSymbols.includes(asset) ? otcIntervals : archiveKeys().filter(([m,a]) => m === market && a === asset).map(([, ,i]) => i).sort((a,b) => a-b);
   if (available.length && !available.includes(interval)) interval = available.includes(60) ? 60 : available[0];
   options('interval', available.length ? available : [''], value => intervals[value] ?? placeholder, available.length ? interval : '');
   $('interval').disabled = !available.length;
@@ -171,7 +175,7 @@ function refreshChart() {
   const visible = forming && forming.time > (bars.at(-1)?.time ?? 0) ? [...bars, forming] : bars;
   chart.set(visible, chartOptions(signals));
   text('chartAsset', asset || marketName(market));
-  text('source', market === 'global' ? 'KRAKEN' : asset ? 'CSV' : 'OTC');
+  text('source', market === 'global' ? 'KRAKEN' : market==='otc' && otcEnabled && bars.length ? 'OTCHARTS · QUOTEX (UNVERIFIED)' : asset && bars.length ? 'CSV' : 'OTC · NOT CONNECTED');
   text('quote', price(visible.at(-1)?.close));
   text('chartCount', bars.length + ' ' + t('candles'));
   text('chartZone', prefs.zone);
@@ -261,7 +265,64 @@ function assignClosed(data, alert) {
   renderSignals();
   if (!$('paper').hidden) renderPaper();
 }
+// Read-only Quotex feed. Worker hides OTCharts credential and forwards provider JSON / SSE.
+// Never treat third-party candles as independently verified broker candles.
+function startOtcFeed(version) {
+  const base=otcProxy.replace(/\/$/,'');
+  const controller=new AbortController();
+  let stream, lastTick=0;
+  stopFeed=()=>{controller.abort();stream?.close();};
+  const hint=value=>{ if ($('otcFeedHint')) $('otcFeedHint').textContent=value; };
+  const endpoint=(path)=>base+path+'?symbol='+encodeURIComponent(asset)+'&tf='+interval;
+  status='loading';displayStatus();hint('جارٍ جلب الشموع التاريخية من خدمة OTCharts الخارجية…');
+  (async()=>{
+    try {
+      const response=await fetch(endpoint('/candles'),{signal:controller.signal,cache:'no-store'});
+      if(!response.ok)throw new Error('HTTP '+response.status+' — تأكد من Worker ومفتاح API والحصة');
+      const result=await response.json();
+      if(!Array.isArray(result.candles)||!result.candles.length)throw new Error('لا تتوفر شموع لهذا الزوج');
+      const normalized=result.candles.map(bar=>({time:Number(bar.time),open:Number(bar.open),high:Number(bar.high),low:Number(bar.low),close:Number(bar.close)}))
+        .filter(bar=>Number.isSafeInteger(bar.time)&&bar.time>0&&[bar.open,bar.high,bar.low,bar.close].every(Number.isFinite)&&bar.high>=Math.max(bar.open,bar.close,bar.low)&&bar.low<=Math.min(bar.open,bar.close)))
+        .sort((x,y)=>x.time-y.time).filter((bar,i,all)=>i===0||bar.time!==all[i-1].time);
+      if(version!==epoch||controller.signal.aborted)return;
+      const now=Math.floor(Date.now()/1000);
+      const closed=normalized.filter(bar=>bar.time+interval<=now);
+      forming=normalized.find(bar=>bar.time+interval>now);
+      assignClosed(closed,false);
+      updated=Date.now()/1000;status='archive';displayStatus();refreshChart();
+      const gaps=Number(result.gaps?.missingBars)||0;
+      hint('تم تحميل '+closed.length+' شمعة مغلقة من OTCharts؛ الفجوات المبلّغ عنها: '+gaps+'. المطابقة مع كوتكس غير مثبتة. محاولة بدء البث…');
+      stream=new EventSource(endpoint('/stream'));
+      stream.addEventListener('connected',()=>{if(version!==epoch)return;status='live';displayStatus();hint('بث أسعار OTCharts متصل (غير رسمي). تتم إشارات المؤشر بعد إغلاق الشمعة فقط.');});
+      stream.addEventListener('tick',event=>{
+        if(version!==epoch||controller.signal.aborted)return;
+        let tick;try{tick=JSON.parse(event.data);}catch{return;}
+        if(tick.symbol!==asset)return;
+        const stamp=Number(tick.time),p=Number(tick.price);
+        if(!Number.isFinite(stamp)||!Number.isFinite(p)||stamp<=0||p<=0||stamp<lastTick)return;
+        lastTick=stamp;
+        const time=Math.floor(stamp/interval)*interval;
+        if(time<=(bars.at(-1)?.time??0))return;
+        if(forming&&time>forming.time){
+          // A candle is finalized only when the next interval gets a tick.
+          assignClosed([...bars,forming].slice(-1500),true);
+          forming=undefined;
+        }
+        if(!forming || time>forming.time)forming={time,open:p,high:p,low:p,close:p};
+        else if(time===forming.time){forming.high=Math.max(forming.high,p);forming.low=Math.min(forming.low,p);forming.close=p;}
+        updated=Date.now()/1000;status='live';displayStatus();refreshChart();
+      });
+      stream.addEventListener('replaced',()=>{status='reconnecting';displayStatus();hint('خدمة البيانات استبدلت اتصال البث؛ قد يكون هناك اتصال آخر بنفس الحساب.');});
+      stream.onerror=()=>{if(version!==epoch||controller.signal.aborted)return;status='reconnecting';displayStatus();hint('تعذر استمرار بث OTCharts. قد لا تدعم خطتك SSE (الخطة المجانية لا تدعمه). لا يتم توليد شموع مصطنعة.');};
+    }catch(error){
+      if(controller.signal.aborted||version!==epoch)return;
+      status='unavailable';displayStatus();hint('فشل الاتصال: '+error.message+'. تحقق من إعداد خدمة الشموع ثم أعد الاتصال.');
+    }
+  })();
+}
+
 function load() {
+  $('otcLivePanel').hidden=market!=='otc';
   controls();
   const version = ++epoch;
   stopFeed?.();
@@ -277,7 +338,11 @@ function load() {
     renderScanner();
     refreshScanner();
   }
-  if (market !== 'global') return;
+  if (market === 'otc') {
+    $('otcLivePanel').hidden=false;
+    if (otcEnabled && otcProxy && otcSymbols.includes(asset)) startOtcFeed(version);
+    return;
+  }
   const controller = new AbortController();
   let inFlight = false, periodic, stopSocket, socketLive = false;
   async function refresh() {
@@ -442,7 +507,7 @@ function localize() {
 $('markets').onclick = event => {
   const next=event.target.dataset.market;
   if(!next || marketType(market)===next) return;
-  market=next; asset=next==='global'?'BTC/USD':''; interval=60; load();
+  market=next; asset=next==='global'?'BTC/USD':'EURUSD_otc'; interval=60; load();
 };
 $('asset').onchange=()=>{ [market,asset]=JSON.parse($('asset').value); load(); };
 $('interval').onchange=()=>{ interval=Number($('interval').value); load(); };
@@ -513,6 +578,19 @@ for(const field of ['balance','stake','payout']) {
 }
 $('resetPaper').onclick=()=>{prefs.paperSince=Date.now()/1000;save('settings',prefs);renderPaper();};
 new ResizeObserver(()=>{if(!$('paper').hidden)renderPaper();}).observe($('equity'));
+$('otcProxy').value=otcProxy;
+$('otcConnect').onclick=()=>{
+  const value=$('otcProxy').value.trim().replace(/\/$/,'');
+  try{
+    const url=new URL(value);
+    if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash)throw new Error();
+  }catch{message('أدخل رابط HTTPS صالحًا لخدمة Worker، دون مفاتيح أو معاملات');return;}
+  otcProxy=value;save('otcProxy',value);otcEnabled=true;
+  if(market!=='otc'){market='otc';asset='EURUSD_otc';interval=60;}
+  load();
+};
+$('otcDisconnect').onclick=()=>{otcEnabled=false;stopFeed?.();stopFeed=undefined;status='offline';displayStatus();$('otcFeedHint').textContent='تم فصل البث. لا تظهر أي أسعار OTC حية.';};
+
 window.addEventListener('hashchange',page);
 window.addEventListener('online',()=>{if(market==='global')load();});
 window.addEventListener('offline',()=>{if(market==='global'){status='offline';displayStatus();}});
