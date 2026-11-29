@@ -8,7 +8,7 @@ const read = (key, fallback) => {
   catch { return fallback; }
 };
 const save = (key, value) => localStorage.setItem('sal.' + key, JSON.stringify(value));
-const defaults = { language:'en', theme:'dark', zone:'UTC', volume:.4, marks:true, alerts:false, market:'global', asset:'BTC/USD', interval:60, balance:1000, stake:1, payout:80 };
+const defaults = { language:'ar', theme:'dark', zone:'UTC', volume:.4, marks:true, alerts:false, market:'otc', asset:'EURUSD_otc', interval:60, balance:1000, stake:1, payout:80 };
 const prefs = { ...defaults, ...read('settings', {}) };
 const archives = read('archives', {});
 const otcSymbols = ['EURUSD_otc','GBPUSD_otc','USDJPY_otc','BTCUSD_otc','AUDUSD_otc'];
@@ -17,6 +17,8 @@ let otcProxy = read('otcProxy',''), otcEnabled = false;
 
 const cache = new Map();
 let market = prefs.market, asset = prefs.asset, interval = prefs.interval;
+// Landing choice is intentionally OTC once after upgrading from a previous Global Market-first interface.
+try { if (!localStorage.getItem('sal.otcLanding2026')) { market='otc';asset='EURUSD_otc';interval=60;localStorage.setItem('sal.otcLanding2026','1'); } } catch {}
 let bars = [], forming, status = '', updated, stopFeed, epoch = 0, toastTimer, audio, overlays = false;
 let signals = [], scanBusy = false, replayTimer, testBars = [], prefixBars = [], replayCount = null, tested = false;
 const alerted = new Set(read('alerts', []));
@@ -341,6 +343,7 @@ function load() {
   if (market === 'otc') {
     $('otcLivePanel').hidden=false;
     if (otcEnabled && otcProxy && otcSymbols.includes(asset)) startOtcFeed(version);
+    else $('otcFeedHint').textContent='لم يتم اتصال شموع كوتكس بعد. أنشئ خدمة Worker بمفتاح OTCharts ثم أدخل رابطها أعلاه واضغط اتصال. يمكن أيضًا استيراد OHLC.';
     return;
   }
   const controller = new AbortController();
